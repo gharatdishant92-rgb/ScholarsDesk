@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrator account and workspace preferences stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Administrator email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Administrator full name."
+        },
+        "institutionName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Name of the academic institution."
+        },
+        "academicTerm": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Active academic term label."
+        },
+        "defaultDepartment": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Default department selected in registration form."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "institutionName",
+        "academicTerm",
+        "defaultDepartment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Registered student academic and contact record managed by an administrator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator owning this record."
+        },
+        "studentCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Formatted Student ID displayed in the directory."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full legal name of the student."
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9\\-_]+$",
+          "description": "Unique roll number assigned to the student."
+        },
+        "rollKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "pattern": "^[A-Z0-9\\-_]+$",
+          "description": "Normalized uppercase roll number used for uniqueness locks."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Student email address."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-()\\s]{7,20}$",
+          "description": "Student contact phone number."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female", "Other", "Prefer not to say"],
+          "description": "Student gender."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Student date of birth in YYYY-MM-DD format."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Academic department name."
+        },
+        "academicYear": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "Final Year"],
+          "description": "Current academic year of the student."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300,
+          "description": "Residential mailing address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studentCode",
+        "fullName",
+        "rollNumber",
+        "rollKey",
+        "email",
+        "phone",
+        "gender",
+        "dateOfBirth",
+        "department",
+        "academicYear",
+        "address",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RollLock": {
+      "title": "RollLock",
+      "description": "Uniqueness lock document enforcing one rollKey per owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rollKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "pattern": "^[A-Z0-9\\-_]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "studentId", "rollKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authenticated administrator profile and workspace settings."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student records owned and managed by each administrator."
+    },
+    "/roll_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/RollLock" },
+      "description": "Atomic roll-number uniqueness locks keyed by {ownerId}__{rollKey}."
+    }
+  }
+}

@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAdminUser(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'institutionName',
+          'academicTerm',
+          'defaultDepartment',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'institutionName',
+          'academicTerm',
+          'defaultDepartment',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.institutionName is string
+        && data.institutionName.size() >= 2
+        && data.institutionName.size() <= 120
+        && data.academicTerm is string
+        && data.academicTerm.size() >= 2
+        && data.academicTerm.size() <= 60
+        && data.defaultDepartment is string
+        && data.defaultDepartment.size() >= 2
+        && data.defaultDepartment.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'studentCode',
+          'fullName',
+          'rollNumber',
+          'rollKey',
+          'email',
+          'phone',
+          'gender',
+          'dateOfBirth',
+          'department',
+          'academicYear',
+          'address',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'studentCode',
+          'fullName',
+          'rollNumber',
+          'rollKey',
+          'email',
+          'phone',
+          'gender',
+          'dateOfBirth',
+          'department',
+          'academicYear',
+          'address',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.studentCode is string
+        && data.studentCode.size() >= 4
+        && data.studentCode.size() <= 24
+        && data.studentCode.matches('^[A-Z0-9\\-]+$')
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.rollNumber is string
+        && data.rollNumber.size() >= 2
+        && data.rollNumber.size() <= 30
+        && data.rollNumber.matches('^[a-zA-Z0-9\\-_]+$')
+        && data.rollKey is string
+        && data.rollKey.size() >= 2
+        && data.rollKey.size() <= 30
+        && data.rollKey.matches('^[A-Z0-9\\-_]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.phone is string
+        && data.phone.size() >= 7
+        && data.phone.size() <= 20
+        && data.phone.matches('^[0-9+\\-()\\s]{7,20}$')
+        && data.gender is string
+        && data.gender in ['Male', 'Female', 'Other', 'Prefer not to say']
+        && data.dateOfBirth is string
+        && data.dateOfBirth.size() == 10
+        && data.dateOfBirth.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.department is string
+        && data.department.size() >= 2
+        && data.department.size() <= 80
+        && data.academicYear is string
+        && data.academicYear in ['1st Year', '2nd Year', '3rd Year', 'Final Year']
+        && data.address is string
+        && data.address.size() >= 5
+        && data.address.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRollLock(data, lockId) {
+      return data.keys().hasAll(['ownerId', 'studentId', 'rollKey', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'studentId', 'rollKey', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.studentId is string
+        && isValidId(data.studentId)
+        && data.rollKey is string
+        && data.rollKey.size() >= 2
+        && data.rollKey.size() <= 30
+        && data.rollKey.matches('^[A-Z0-9\\-_]+$')
+        && lockId == (request.auth.uid + '__' + data.rollKey)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidAdminUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidAdminUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'institutionName',
+          'academicTerm',
+          'defaultDepartment',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /students/{studentId} {
+      allow get: if isVerifiedUser()
+        && isValidId(studentId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/roll_locks/$(request.auth.uid + '__' + incoming().rollKey));
+      allow update: if isVerifiedUser()
+        && isValidId(studentId)
+        && existing().ownerId == request.auth.uid
+        && isValidStudent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().studentCode == existing().studentCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'rollNumber',
+          'rollKey',
+          'email',
+          'phone',
+          'gender',
+          'dateOfBirth',
+          'department',
+          'academicYear',
+          'address',
+          'updatedAt'
+        ])
+        && (
+          incoming().rollKey == existing().rollKey
+          || existsAfter(/databases/$(database)/documents/roll_locks/$(request.auth.uid + '__' + incoming().rollKey))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(studentId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /roll_locks/{lockId} {
+      allow get: if isVerifiedUser()
+        && isValidId(lockId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(lockId)
+        && isValidRollLock(incoming(), lockId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(lockId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
